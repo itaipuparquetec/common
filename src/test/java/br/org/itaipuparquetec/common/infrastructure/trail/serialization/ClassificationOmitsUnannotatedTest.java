@@ -1,7 +1,6 @@
 package br.org.itaipuparquetec.common.infrastructure.trail.serialization;
 
 import br.org.itaipuparquetec.common.infrastructure.trail.AuditProperties;
-import br.org.itaipuparquetec.common.infrastructure.trail.AuditSinkType;
 import br.org.itaipuparquetec.common.infrastructure.trail.annotation.Confidential;
 import br.org.itaipuparquetec.common.infrastructure.trail.annotation.Internal;
 import br.org.itaipuparquetec.common.infrastructure.trail.annotation.Public;
@@ -11,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.time.Duration;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -83,11 +81,7 @@ class ClassificationOmitsUnannotatedTest {
                                        final boolean confidentialInClear) {
         return new AuditProperties(true, "test-salt",
                 new AuditProperties.Cleartext(publicInClear, internalInClear, confidentialInClear),
-                AuditSinkType.LOG, false, 32768, "test",
-                new AuditProperties.Topics("events", "events.dlt"),
-                new AuditProperties.Outbox(true, 2, 10000),
-                new AuditProperties.Relay(false, Duration.ofSeconds(1), 100, Duration.ofSeconds(30),
-                        Duration.ofSeconds(60), 10));
+                false, "test");
     }
 
     private record Subject(@Public String name, @Internal String department, @Confidential String document,

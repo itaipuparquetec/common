@@ -22,7 +22,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class AuditTrailBootTracingTest {
    private final RecordingAuditEventSink sink = new RecordingAuditEventSink();
-   private final ApplicationContextRunner runner = (ApplicationContextRunner)((ApplicationContextRunner)((ApplicationContextRunner)((ApplicationContextRunner)(new ApplicationContextRunner()).withConfiguration(AutoConfigurations.of(new Class[]{ObservationAutoConfiguration.class, MicrometerTracingAutoConfiguration.class, OpenTelemetryAutoConfiguration.class, OpenTelemetryTracingAutoConfiguration.class, AuditTrailAutoConfiguration.class}))).withBean(AuditEventSink.class, () -> this.sink, new BeanDefinitionCustomizer[0])).withBean(PlaceOrderUseCaseImpl.class, new Object[0])).withPropertyValues(new String[]{"audit.enabled=true", "audit.sink=outbox", "spring.application.name=mirror", "management.tracing.sampling.probability=1.0"});
+   private final ApplicationContextRunner runner = (ApplicationContextRunner)((ApplicationContextRunner)((ApplicationContextRunner)((ApplicationContextRunner)(new ApplicationContextRunner()).withConfiguration(AutoConfigurations.of(new Class[]{ObservationAutoConfiguration.class, MicrometerTracingAutoConfiguration.class, OpenTelemetryAutoConfiguration.class, OpenTelemetryTracingAutoConfiguration.class, AuditTrailAutoConfiguration.class}))).withBean(AuditEventSink.class, () -> this.sink, new BeanDefinitionCustomizer[0])).withBean(PlaceOrderUseCaseImpl.class, new Object[0])).withPropertyValues(new String[]{"audit.enabled=true", "spring.application.name=mirror", "management.tracing.sampling.probability=1.0"});
 
    AuditTrailBootTracingTest() {
    }

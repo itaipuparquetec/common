@@ -27,13 +27,4 @@ public final class AuditMappers {
         mapper.disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
         return mapper;
     }
-
-    /**
-     * Mapper for the already masked envelope: it applies no masking.
-     *
-     * @return a new mapper
-     */
-    public static ObjectMapper envelope() {
-        return JsonMapper.builder().build();
-    }
 }

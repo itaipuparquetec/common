@@ -11,7 +11,7 @@ import org.aspectj.lang.annotation.Aspect;
 /**
  * Intercepts every {@code UseCase} execution and builds a structured audit event: who did what, when, in which
  * step of the request, and with which result. Each execution opens a child span of the span in effect (W3C Trace
- * Context, ADR-032) and an audit context in the MDC that is restored when the execution ends, so nested use cases
+ * Context) and an audit context in the MDC that is restored when the execution ends, so nested use cases
  * never erase the context of the one that called them. Input bodies are passed directly to the event, never through
  * the MDC; the output is never recorded.
  *

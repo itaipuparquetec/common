@@ -28,14 +28,6 @@ class AuditPropertiesTest {
       Assertions.assertThat(strategy).isEqualTo(MaskingStrategy.REDACT);
    }
 
-   @ParameterizedTest
-   @CsvSource({"true, OUTBOX, true, true", "true, OUTBOX, false, false", "true, LOG, true, false", "false, OUTBOX, true, false"})
-   void shouldMigrateTheOutboxSchemaOnlyWhenTheTrailIsEnabledWithTheOutboxSinkAndTheMigrationOn(boolean enabled, AuditSinkType sink, boolean migrateSchema, boolean expected) {
-      AuditProperties properties = new AuditProperties(enabled, "salt", new AuditProperties.Cleartext(true, true, false), sink, false, 100, (String)null, new AuditProperties.Topics("events", "dlt"), new AuditProperties.Outbox(migrateSchema, 1, 1), AuditPropertiesFixture.relay());
-      boolean migrates = properties.migratesOutboxSchema();
-      Assertions.assertThat(migrates).isEqualTo(expected);
-   }
-
    private static AuditProperties propertiesWith(boolean publicData, boolean internal, boolean confidential) {
       return AuditPropertiesFixture.withCleartext(publicData, internal, confidential);
    }

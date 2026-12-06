@@ -7,9 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Sink that logs the audit event as classification-masked JSON under a dedicated {@code AUDIT} logger. It is the
- * selected sink when {@code audit.sink=log} (no delivery guarantee) and the fallback of the outbox sink when a row
- * cannot be written (ADR-031).
+ * Sink that logs the audit event as classification-masked JSON under a dedicated {@code AUDIT} logger, on the
+ * standard output of the service, where the log collector of the machine picks it up like any other log line.
  */
 public class Slf4jAuditEventSink implements AuditEventSink {
 

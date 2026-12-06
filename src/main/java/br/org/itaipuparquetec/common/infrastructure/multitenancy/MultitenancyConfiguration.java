@@ -8,8 +8,6 @@ import br.org.itaipuparquetec.common.infrastructure.multitenancy.events.ReceiveN
 import br.org.itaipuparquetec.common.infrastructure.multitenancy.filters.TenantFilter;
 import br.org.itaipuparquetec.common.infrastructure.multitenancy.providers.ConnectionProvider;
 import br.org.itaipuparquetec.common.infrastructure.multitenancy.providers.PostgreSQLMigrationServiceImpl;
-import br.org.itaipuparquetec.common.infrastructure.trail.AuditProperties;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -60,11 +58,8 @@ public class MultitenancyConfiguration {
     @ConditionalOnMissingBean(PostgreSQLMigrationServiceImpl.class)
     public PostgreSQLMigrationServiceImpl postgreSQLMigrationServiceImpl(
             final TenantDataSourceRegistryImpl tenantDataSourceRegistryImpl,
-            final TenantPoolFactory tenantPoolFactory,
-            final ObjectProvider<AuditProperties> auditProperties) {
-        final var audit = auditProperties.getIfAvailable();
-        final var migrateAuditOutbox = audit != null && audit.migratesOutboxSchema();
-        return new PostgreSQLMigrationServiceImpl(tenantDataSourceRegistryImpl, tenantPoolFactory, migrateAuditOutbox);
+            final TenantPoolFactory tenantPoolFactory) {
+        return new PostgreSQLMigrationServiceImpl(tenantDataSourceRegistryImpl, tenantPoolFactory);
     }
 
     @Bean

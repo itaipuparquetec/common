@@ -3,7 +3,7 @@ package br.org.itaipuparquetec.common.infrastructure.trail;
 import br.org.itaipuparquetec.common.application.services.TenantIdentifierService;
 import br.org.itaipuparquetec.common.infrastructure.trail.context.MdcTaskDecorator;
 import br.org.itaipuparquetec.common.infrastructure.trail.context.TokenClaimsReader;
-import br.org.itaipuparquetec.common.infrastructure.trail.envelope.UuidV7Generator;
+import br.org.itaipuparquetec.common.infrastructure.trail.event.UuidV7Generator;
 import br.org.itaipuparquetec.common.infrastructure.trail.identity.AuditActorResolver;
 import br.org.itaipuparquetec.common.infrastructure.trail.identity.AuditTenantResolver;
 import br.org.itaipuparquetec.common.infrastructure.trail.identity.SourceIdentity;
@@ -17,6 +17,7 @@ import br.org.itaipuparquetec.common.infrastructure.trail.tracing.UseCaseTracing
 import io.micrometer.tracing.Tracer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.info.BuildProperties;
@@ -35,10 +36,8 @@ import java.time.Clock;
  * that do use that scan, Spring dedupes the class (the scanned copy wins, the auto-config import is ignored), so
  * it is never wired twice.</p>
  *
- * <p>It only activates when {@code audit.enabled=true}, letting every microservice opt in explicitly. The sink is
- * chosen by {@code audit.sink}: {@code log} (default, this class) or {@code outbox}
- * ({@link AuditOutboxAutoConfiguration}). The two are mutually exclusive by property, never by bean ordering, so
- * they behave the same when component-scanned.</p>
+ * <p>It only activates when {@code audit.enabled=true}, letting every microservice opt in explicitly. The events
+ * are logged by {@link Slf4jAuditEventSink}, unless the consumer declares its own {@link AuditEventSink}.</p>
  *
  * <p>The masking {@code ObjectMapper} and its module are deliberately not beans (see {@link AuditMappers}).</p>
  */
@@ -102,7 +101,7 @@ public class AuditTrailAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "audit", name = "sink", havingValue = "log", matchIfMissing = true)
+    @ConditionalOnMissingBean(AuditEventSink.class)
     public AuditEventSink auditEventSink(final AuditProperties properties, final Pseudonymizer auditPseudonymizer) {
         return new Slf4jAuditEventSink(AuditMappers.masking(properties, auditPseudonymizer));
     }

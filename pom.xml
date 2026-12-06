@@ -6,7 +6,7 @@
 
     <groupId>br.org.itaipuparquetec</groupId>
     <artifactId>java-common</artifactId>
-    <version>4.0.7</version>
+    <version>5.0.0</version>
     <packaging>jar</packaging>
 
     <name>java-common</name>

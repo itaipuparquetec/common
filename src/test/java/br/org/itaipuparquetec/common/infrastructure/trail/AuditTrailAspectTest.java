@@ -5,7 +5,7 @@ import br.org.itaipuparquetec.common.application.usecases.UnitUseCase;
 import br.org.itaipuparquetec.common.application.usecases.UseCase;
 import br.org.itaipuparquetec.common.domain.exceptions.DomainException;
 import br.org.itaipuparquetec.common.domain.exceptions.TechnicalException;
-import br.org.itaipuparquetec.common.infrastructure.trail.envelope.UuidV7Generator;
+import br.org.itaipuparquetec.common.infrastructure.trail.event.UuidV7Generator;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditErrorCategory;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditEvent;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditResult;
@@ -169,17 +169,17 @@ class AuditTrailAspectTest {
 
    @Test
    void shouldFailTheUseCaseWhenTheEventOfASuccessCannotBeDelivered() {
-      this.sink.failWith(new IllegalStateException("outbox down"));
+      this.sink.failWith(new IllegalStateException("sink down"));
       RegisterOrderUseCaseImpl useCase = (RegisterOrderUseCaseImpl)this.proxyOf(new RegisterOrderUseCaseImpl(), FakeTokenClaimsReader.withoutToken());
-      ((AbstractThrowableAssert)Assertions.assertThatThrownBy(() -> useCase.execute("order-7")).isInstanceOf(IllegalStateException.class)).hasMessage("outbox down");
+      ((AbstractThrowableAssert)Assertions.assertThatThrownBy(() -> useCase.execute("order-7")).isInstanceOf(IllegalStateException.class)).hasMessage("sink down");
       Assertions.assertThat(this.sink.events()).hasSize(1);
    }
 
    @Test
    void shouldNeverMaskTheOriginalFailureWhenTheEventOfAFailureCannotBeDelivered() {
-      this.sink.failWith(new IllegalStateException("outbox down"));
+      this.sink.failWith(new IllegalStateException("sink down"));
       FailingUseCase useCase = (FailingUseCase)this.proxyOf(new FailingUseCase(new OrderRejectedException("rejected")), FakeTokenClaimsReader.withoutToken());
-      ((AbstractThrowableAssert)Assertions.assertThatThrownBy(() -> useCase.execute("order-7")).isInstanceOf(OrderRejectedException.class)).hasSuppressedException(new IllegalStateException("outbox down"));
+      ((AbstractThrowableAssert)Assertions.assertThatThrownBy(() -> useCase.execute("order-7")).isInstanceOf(OrderRejectedException.class)).hasSuppressedException(new IllegalStateException("sink down"));
    }
 
    @Test

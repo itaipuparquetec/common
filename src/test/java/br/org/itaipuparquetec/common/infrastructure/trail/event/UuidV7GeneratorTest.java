@@ -1,4 +1,4 @@
-package br.org.itaipuparquetec.common.infrastructure.trail.envelope;
+package br.org.itaipuparquetec.common.infrastructure.trail.event;
 
 import java.time.Clock;
 import java.time.Instant;

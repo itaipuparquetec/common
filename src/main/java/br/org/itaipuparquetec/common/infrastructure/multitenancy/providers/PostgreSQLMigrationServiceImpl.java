@@ -3,7 +3,6 @@ package br.org.itaipuparquetec.common.infrastructure.multitenancy.providers;
 import br.org.itaipuparquetec.common.infrastructure.multitenancy.datasource.TenantDataSourceRegistryImpl;
 import br.org.itaipuparquetec.common.infrastructure.multitenancy.datasource.TenantPoolFactory;
 import br.org.itaipuparquetec.common.infrastructure.multitenancy.datasource.exceptions.TenantMigrationException;
-import br.org.itaipuparquetec.common.infrastructure.trail.outbox.migration.AuditOutboxMigrator;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -25,8 +24,7 @@ import java.util.regex.Pattern;
  * - Create the unaccent extension if it does not exist;
  * - Migrate the microservice to that database if it has not been migrated yet (using flyway);
  * - Do all of this for every tenant when the microservice starts, or;
- * - Migrate a specific tenant when requested (e.g. via a tenant creation event);
- * - Create the audit trail outbox table in every tenant when the audit trail outbox is enabled.
+ * - Migrate a specific tenant when requested (e.g. via a tenant creation event).
  */
 @Slf4j
 public class PostgreSQLMigrationServiceImpl {
@@ -39,19 +37,11 @@ public class PostgreSQLMigrationServiceImpl {
 
     private final TenantDataSourceRegistryImpl tenantDataSourceRegistryImpl;
     private final TenantPoolFactory tenantPoolFactory;
-    private final boolean migrateAuditOutbox;
 
     public PostgreSQLMigrationServiceImpl(final TenantDataSourceRegistryImpl tenantDataSourceRegistryImpl,
                                           final TenantPoolFactory tenantPoolFactory) {
-        this(tenantDataSourceRegistryImpl, tenantPoolFactory, false);
-    }
-
-    public PostgreSQLMigrationServiceImpl(final TenantDataSourceRegistryImpl tenantDataSourceRegistryImpl,
-                                          final TenantPoolFactory tenantPoolFactory,
-                                          final boolean migrateAuditOutbox) {
         this.tenantDataSourceRegistryImpl = tenantDataSourceRegistryImpl;
         this.tenantPoolFactory = tenantPoolFactory;
-        this.migrateAuditOutbox = migrateAuditOutbox;
     }
 
     @PostConstruct
@@ -105,16 +95,9 @@ public class PostgreSQLMigrationServiceImpl {
                     .failOnMissingLocations(true).defaultSchema(migrationPool.getSchema())
                     .locations("db/migrations").load();
             flyway.migrate();
-            migrateAuditOutboxOf(migrationPool);
         } catch (final Exception e) {
             log.error("Error while migrating name {}", tenantId, e);
             throw new TenantMigrationException("Flyway migration failed for tenant '" + tenantId + "'", e);
-        }
-    }
-
-    private void migrateAuditOutboxOf(final HikariDataSource migrationPool) {
-        if (migrateAuditOutbox) {
-            new AuditOutboxMigrator().migrate(migrationPool, migrationPool.getSchema());
         }
     }
 

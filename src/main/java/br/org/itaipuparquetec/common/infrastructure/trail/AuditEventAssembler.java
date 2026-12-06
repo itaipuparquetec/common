@@ -1,6 +1,6 @@
 package br.org.itaipuparquetec.common.infrastructure.trail;
 
-import br.org.itaipuparquetec.common.infrastructure.trail.envelope.UuidV7Generator;
+import br.org.itaipuparquetec.common.infrastructure.trail.event.UuidV7Generator;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditError;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditEvent;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditResult;
