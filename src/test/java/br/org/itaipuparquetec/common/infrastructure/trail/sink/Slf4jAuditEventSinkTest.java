@@ -1,6 +1,11 @@
 package br.org.itaipuparquetec.common.infrastructure.trail.sink;
 
 import br.org.itaipuparquetec.common.infrastructure.trail.AuditEventFixture;
+import br.org.itaipuparquetec.common.infrastructure.trail.AuditPropertiesFixture;
+import br.org.itaipuparquetec.common.infrastructure.trail.annotation.Internal;
+import br.org.itaipuparquetec.common.infrastructure.trail.annotation.Sensitive;
+import br.org.itaipuparquetec.common.infrastructure.trail.serialization.AuditMappers;
+import br.org.itaipuparquetec.common.infrastructure.trail.serialization.Pseudonymizer;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditEvent;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -43,6 +48,21 @@ class Slf4jAuditEventSinkTest {
    }
 
    @Test
+   void shouldLogTheMetadataOfTheEventAndTheClassifiedInputWithTheMaskingMapper() {
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")));
+      sink.publish(AuditEventFixture.successWithInput("Register", new RegisterInput("order-7", "secret")));
+      String message = ((ILoggingEvent)this.appender.list.get(0)).getFormattedMessage();
+      Assertions.assertThat(message).contains(new CharSequence[]{"\"useCase\":\"Register\"", "\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\"", "\"result\":\"SUCCESS\"", "\"actor\":\"anon:", "\"orderId\":\"order-7\""}).doesNotContain(new CharSequence[]{"user-1", "secret"});
+   }
+
+   @Test
+   void shouldLogTheErrorOfAFailedExecutionWithTheMaskingMapper() {
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")));
+      sink.publish(AuditEventFixture.failureOf("Register"));
+      Assertions.assertThat(((ILoggingEvent)this.appender.list.get(0)).getFormattedMessage()).contains(new CharSequence[]{"\"type\":\"ItemAlreadyExistsException\"", "\"category\":\"BUSINESS\""});
+   }
+
+   @Test
    void shouldLogAnErrorWithoutTheEventBodyWhenSerializationFails() {
       Slf4jAuditEventSink sink = new Slf4jAuditEventSink(new FailingObjectMapper());
       sink.publish(eventOf("Register"));
@@ -53,6 +73,9 @@ class Slf4jAuditEventSinkTest {
 
    private static AuditEvent eventOf(String useCase) {
       return AuditEventFixture.successOf(useCase);
+   }
+
+   private record RegisterInput(@Internal String orderId, @Sensitive String password) {
    }
 
    private static final class FailingObjectMapper extends ObjectMapper {
