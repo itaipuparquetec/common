@@ -54,6 +54,8 @@ class AuditTrailAspectTest {
       Assertions.assertThat(event.tenant()).isEqualTo("acme_tenant");
       Assertions.assertThat(event.sourceService()).isEqualTo("mirror");
       Assertions.assertThat(event.input()).isEqualTo("order-7");
+      Assertions.assertThat(event.output()).isEqualTo("done:order-7");
+      Assertions.assertThat(event.outputOmitted()).isNull();
       Assertions.assertThat(event.error()).isNull();
       Assertions.assertThat(event.eventId().version()).isEqualTo(7);
       Assertions.assertThat(event.occurredAt()).isNotNull();
@@ -139,6 +141,7 @@ class AuditTrailAspectTest {
       Assertions.assertThat(event.error().category()).isEqualTo(AuditErrorCategory.BUSINESS);
       Assertions.assertThat(event.error().toString()).doesNotContain(new CharSequence[]{"john@doe.com"});
       Assertions.assertThat(event.input()).isEqualTo("order-7");
+      Assertions.assertThat(event.output()).isNull();
    }
 
    @Test
@@ -180,6 +183,7 @@ class AuditTrailAspectTest {
       AuditEvent event = this.sink.onlyEvent();
       Assertions.assertThat(event.useCase()).isEqualTo("ArchiveOrderUseCase");
       Assertions.assertThat(event.input()).isEqualTo("order-7");
+      Assertions.assertThat(event.output()).isNull();
    }
 
    @Test

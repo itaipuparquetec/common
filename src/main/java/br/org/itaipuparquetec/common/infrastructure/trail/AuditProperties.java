@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.bind.Name;
  * <ul>
  *   <li>{@code AUDIT_ENABLED} → {@code audit.enabled}</li>
  *   <li>{@code AUDIT_INCLUDE_READ_ONLY} → {@code audit.include-read-only} (default {@code false})</li>
+ *   <li>{@code AUDIT_MAX_EVENT_BYTES} → {@code audit.max-event-bytes} (default 65536): size limit of a line</li>
  *   <li>{@code AUDIT_CLEARTEXT_PUBLIC} → {@code audit.cleartext.public}</li>
  *   <li>{@code AUDIT_CLEARTEXT_INTERNAL} → {@code audit.cleartext.internal}</li>
  *   <li>{@code AUDIT_CLEARTEXT_CONFIDENTIAL} → {@code audit.cleartext.confidential}</li>
@@ -23,7 +24,8 @@ public record AuditProperties(
         @DefaultValue("true") boolean enabled,
         String pseudonymizationSalt,
         @DefaultValue Cleartext cleartext,
-        @DefaultValue("false") boolean includeReadOnly) {
+        @DefaultValue("false") boolean includeReadOnly,
+        @DefaultValue("65536") int maxEventBytes) {
 
     /**
      * Per-category clear-text flags. When a category is not allowed in clear text, confidential data is

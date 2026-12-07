@@ -12,8 +12,8 @@ import org.aspectj.lang.annotation.Aspect;
  * Intercepts every {@code UseCase} execution and builds a structured audit event: who did what, when, in which
  * step of the request, and with which result. Each execution opens a child span of the span in effect (W3C Trace
  * Context) and an audit context in the MDC that is restored when the execution ends, so nested use cases
- * never erase the context of the one that called them. Input bodies are passed directly to the event, never through
- * the MDC; the output is never recorded.
+ * never erase the context of the one that called them. Input and output bodies are passed directly to the event, never
+ * through the MDC.
  *
  * <p>Read-only executions are skipped unless included by configuration or marked with
  * {@link AuditSensitiveRead}. A failure to deliver the event of a successful execution propagates to the caller
@@ -63,7 +63,7 @@ public class AuditTrailAspect {
             publishFailure(execution, failure);
             throw failure;
         }
-        sink.publish(assembler.succeeded(execution));
+        sink.publish(assembler.succeeded(execution, output));
         return output;
     }
 

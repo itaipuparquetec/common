@@ -10,9 +10,10 @@ import java.util.UUID;
 /**
  * Structured audit event built for each use case execution. It is serialized with the classification-aware object
  * mapper, which keeps only classified properties: the metadata of the event is {@link Internal}, including the
- * {@code actorId} (the {@code sub} claim, an opaque account or client identifier) and the {@code input} keeps the
- * classification of each of its own properties. The use case output is never part of the event (data
- * minimization, ADR-021).
+ * {@code actorId} (the {@code sub} claim, an opaque account or client identifier), and the {@code input} and the
+ * {@code output} keep the classification of each of their own properties (ADR-021). When the serialized event exceeds
+ * the size limit, the output and then the input are left out, with the reason in {@code outputOmitted} and
+ * {@code inputOmitted}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AuditEvent(
@@ -32,5 +33,20 @@ public record AuditEvent(
         @Internal String jti,
         @Internal AuditResult result,
         @Internal AuditError error,
-        @Internal Object input) {
+        @Internal Object input,
+        @Internal OmittedReason inputOmitted,
+        @Internal Object output,
+        @Internal OmittedReason outputOmitted) {
+
+    public AuditEvent withoutOutput(final OmittedReason reason) {
+        return new AuditEvent(eventId, occurredAt, occurredAtFormatted, durationMillis, tenant, sourceService, traceId,
+                spanId, parentSpanId, useCase, actorId, actorType, sid, jti, result, error, input, inputOmitted, null,
+                reason);
+    }
+
+    public AuditEvent withoutInput(final OmittedReason reason) {
+        return new AuditEvent(eventId, occurredAt, occurredAtFormatted, durationMillis, tenant, sourceService, traceId,
+                spanId, parentSpanId, useCase, actorId, actorType, sid, jti, result, error, null, reason, output,
+                outputOmitted);
+    }
 }

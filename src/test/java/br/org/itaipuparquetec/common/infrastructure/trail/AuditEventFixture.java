@@ -4,6 +4,7 @@ import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditError;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditErrorCategory;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditEvent;
 import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditResult;
+import br.org.itaipuparquetec.common.infrastructure.trail.event.OmittedReason;
 import br.org.itaipuparquetec.common.infrastructure.trail.identity.AuditActorType;
 import java.time.Instant;
 import java.util.UUID;
@@ -24,11 +25,15 @@ public final class AuditEventFixture {
    }
 
    public static AuditEvent successWithInput(String useCase, Object input) {
-      return new AuditEvent(EVENT_ID, OCCURRED_AT, OCCURRED_AT_FORMATTED, 42L, "acme_tenant", "mirror", "4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7", "a3ce929d0e0e4736", useCase, "user-1", AuditActorType.USER, "sid-1", "jti-1", AuditResult.SUCCESS, (AuditError)null, input);
+      return new AuditEvent(EVENT_ID, OCCURRED_AT, OCCURRED_AT_FORMATTED, 42L, "acme_tenant", "mirror", "4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7", "a3ce929d0e0e4736", useCase, "user-1", AuditActorType.USER, "sid-1", "jti-1", AuditResult.SUCCESS, (AuditError)null, input, (OmittedReason)null, (Object)null, (OmittedReason)null);
+   }
+
+   public static AuditEvent successWithInputAndOutput(String useCase, Object input, Object output) {
+      return new AuditEvent(EVENT_ID, OCCURRED_AT, OCCURRED_AT_FORMATTED, 42L, "acme_tenant", "mirror", "4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7", "a3ce929d0e0e4736", useCase, "user-1", AuditActorType.USER, "sid-1", "jti-1", AuditResult.SUCCESS, (AuditError)null, input, (OmittedReason)null, output, (OmittedReason)null);
    }
 
    public static AuditEvent failureOf(String useCase) {
       AuditError error = new AuditError("ItemAlreadyExistsException", AuditErrorCategory.BUSINESS);
-      return new AuditEvent(EVENT_ID, OCCURRED_AT, OCCURRED_AT_FORMATTED, 7L, "acme_tenant", "mirror", "4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7", (String)null, useCase, (String)null, AuditActorType.SYSTEM, (String)null, (String)null, AuditResult.BUSINESS_ERROR, error, (Object)null);
+      return new AuditEvent(EVENT_ID, OCCURRED_AT, OCCURRED_AT_FORMATTED, 7L, "acme_tenant", "mirror", "4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7", (String)null, useCase, (String)null, AuditActorType.SYSTEM, (String)null, (String)null, AuditResult.BUSINESS_ERROR, error, (Object)null, (OmittedReason)null, (Object)null, (OmittedReason)null);
    }
 }

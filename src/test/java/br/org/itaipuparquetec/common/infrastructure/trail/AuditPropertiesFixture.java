@@ -5,6 +5,6 @@ public final class AuditPropertiesFixture {
    }
 
    public static AuditProperties withCleartext(boolean publicData, boolean internal, boolean confidential) {
-      return new AuditProperties(true, "salt", new AuditProperties.Cleartext(publicData, internal, confidential), false);
+      return new AuditProperties(true, "salt", new AuditProperties.Cleartext(publicData, internal, confidential), false, 65536);
    }
 }

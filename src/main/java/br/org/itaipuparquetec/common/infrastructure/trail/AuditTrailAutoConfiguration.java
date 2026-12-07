@@ -9,14 +9,17 @@ import br.org.itaipuparquetec.common.infrastructure.trail.identity.AuditTenantRe
 import br.org.itaipuparquetec.common.infrastructure.trail.identity.SourceIdentity;
 import br.org.itaipuparquetec.common.infrastructure.trail.serialization.AuditMappers;
 import br.org.itaipuparquetec.common.infrastructure.trail.serialization.Pseudonymizer;
+import br.org.itaipuparquetec.common.infrastructure.trail.sink.AsyncAuditLogging;
 import br.org.itaipuparquetec.common.infrastructure.trail.sink.AuditEventSink;
 import br.org.itaipuparquetec.common.infrastructure.trail.sink.Slf4jAuditEventSink;
 import br.org.itaipuparquetec.common.infrastructure.trail.tracing.MicrometerUseCaseTracing;
 import br.org.itaipuparquetec.common.infrastructure.trail.tracing.StandaloneUseCaseTracing;
 import br.org.itaipuparquetec.common.infrastructure.trail.tracing.UseCaseTracing;
 import io.micrometer.tracing.Tracer;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -99,7 +102,13 @@ public class AuditTrailAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(AuditEventSink.class)
     public AuditEventSink auditEventSink(final AuditProperties properties, final Pseudonymizer auditPseudonymizer) {
-        return new Slf4jAuditEventSink(AuditMappers.masking(properties, auditPseudonymizer));
+        return new Slf4jAuditEventSink(AuditMappers.masking(properties, auditPseudonymizer), properties.maxEventBytes());
+    }
+
+    @Bean(destroyMethod = "close")
+    @ConditionalOnClass(name = "ch.qos.logback.classic.LoggerContext")
+    public AsyncAuditLogging asyncAuditLogging() {
+        return AsyncAuditLogging.of(LoggerFactory.getILoggerFactory());
     }
 
     @Bean

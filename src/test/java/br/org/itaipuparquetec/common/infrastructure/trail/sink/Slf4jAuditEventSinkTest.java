@@ -40,7 +40,7 @@ class Slf4jAuditEventSinkTest {
 
    @Test
    void shouldLogTheEventAsJsonUnderTheAuditLogger() {
-      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(((JsonMapper.Builder)JsonMapper.builder().findAndAddModules()).build());
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(((JsonMapper.Builder)JsonMapper.builder().findAndAddModules()).build(), 65536);
       sink.publish(eventOf("Register"));
       Assertions.assertThat(this.appender.list).hasSize(1);
       Assertions.assertThat(((ILoggingEvent)this.appender.list.get(0)).getLevel()).isEqualTo(Level.INFO);
@@ -49,7 +49,7 @@ class Slf4jAuditEventSinkTest {
 
    @Test
    void shouldLogTheMetadataOfTheEventAndTheClassifiedInputWithTheMaskingMapper() {
-      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")));
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")), 65536);
       sink.publish(AuditEventFixture.successWithInput("Register", new RegisterInput("order-7", "secret")));
       String message = ((ILoggingEvent)this.appender.list.get(0)).getFormattedMessage();
       Assertions.assertThat(message).contains(new CharSequence[]{"\"useCase\":\"Register\"", "\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\"", "\"result\":\"SUCCESS\"", "\"actorId\":\"user-1\"", "\"occurredAt\":\"2026-10-07T13:45:12.345678Z\"", "\"occurredAtFormatted\":\"07/10/2026 10:45:12\"", "\"orderId\":\"order-7\""}).doesNotContain(new CharSequence[]{"secret"});
@@ -57,14 +57,48 @@ class Slf4jAuditEventSinkTest {
 
    @Test
    void shouldLogTheErrorOfAFailedExecutionWithTheMaskingMapper() {
-      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")));
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")), 65536);
       sink.publish(AuditEventFixture.failureOf("Register"));
       Assertions.assertThat(((ILoggingEvent)this.appender.list.get(0)).getFormattedMessage()).contains(new CharSequence[]{"\"type\":\"ItemAlreadyExistsException\"", "\"category\":\"BUSINESS\""});
    }
 
    @Test
+   void shouldLogTheClassifiedOutputOfTheUseCase() {
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")), 65536);
+      sink.publish(AuditEventFixture.successWithInputAndOutput("Register", new RegisterInput("order-7", "secret"), new RegisterOutput("protocol-9", "secret-of-the-output")));
+      Assertions.assertThat(this.messageAt(0)).contains(new CharSequence[]{"\"output\":{\"protocol\":\"protocol-9\"}"}).doesNotContain(new CharSequence[]{"secret-of-the-output"});
+   }
+
+   @Test
+   void shouldLeaveTheOutputOutWhenTheLineExceedsTheLimit() {
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")), 700);
+      sink.publish(AuditEventFixture.successWithInputAndOutput("Register", new RegisterInput("order-7", "secret"), new RegisterOutput("x".repeat(800), "secret")));
+      Assertions.assertThat(this.messageAt(0)).contains(new CharSequence[]{"\"outputOmitted\":\"SIZE_LIMIT\"", "\"orderId\":\"order-7\""}).doesNotContain(new CharSequence[]{"\"output\":"});
+   }
+
+   @Test
+   void shouldLeaveTheInputOutTooWhenTheLineStillExceedsTheLimit() {
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")), 700);
+      sink.publish(AuditEventFixture.successWithInputAndOutput("Register", new RegisterInput("y".repeat(800), "secret"), new RegisterOutput("x".repeat(800), "secret")));
+      Assertions.assertThat(this.messageAt(0)).contains(new CharSequence[]{"\"outputOmitted\":\"SIZE_LIMIT\"", "\"inputOmitted\":\"SIZE_LIMIT\"", "\"useCase\":\"Register\""}).doesNotContain(new CharSequence[]{"yyy", "xxx"});
+   }
+
+   @Test
+   void shouldNotSerializeTheEventWhenTheAuditLoggerIsOff() {
+      Level levelBefore = this.auditLogger.getLevel();
+      this.auditLogger.setLevel(Level.OFF);
+      try {
+         Slf4jAuditEventSink sink = new Slf4jAuditEventSink(new FailingObjectMapper(), 65536);
+         sink.publish(eventOf("Register"));
+         Assertions.assertThat(this.appender.list).isEmpty();
+      } finally {
+         this.auditLogger.setLevel(levelBefore);
+      }
+   }
+
+   @Test
    void shouldLogAnErrorWithoutTheEventBodyWhenSerializationFails() {
-      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(new FailingObjectMapper());
+      Slf4jAuditEventSink sink = new Slf4jAuditEventSink(new FailingObjectMapper(), 65536);
       sink.publish(eventOf("Register"));
       Assertions.assertThat(this.appender.list).hasSize(1);
       Assertions.assertThat(((ILoggingEvent)this.appender.list.get(0)).getLevel()).isEqualTo(Level.ERROR);
@@ -76,6 +110,13 @@ class Slf4jAuditEventSinkTest {
    }
 
    private record RegisterInput(@Internal String orderId, @Sensitive String password) {
+   }
+
+   private record RegisterOutput(@Internal String protocol, String unclassified) {
+   }
+
+   private String messageAt(int index) {
+      return ((ILoggingEvent)this.appender.list.get(index)).getFormattedMessage();
    }
 
    private static final class FailingObjectMapper extends ObjectMapper {

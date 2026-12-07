@@ -25,7 +25,11 @@ Starter `br.org.itaipuparquetec.common.infrastructure.trail`, ativado por `audit
 O evento é um JSON mascarado por classificação (ADR-021) no logger `AUDIT`, na saída padrão do serviço, com
 `occurredAt` (instante UTC, ISO-8601) e `occurredAtFormatted` (horário de Brasília, `dd/MM/yyyy HH:mm:ss`), `actorId`
 (o `sub` do token: id da conta ou do cliente), `sid`, `jti`, tenant, serviço, `traceId`/`spanId`, caso de uso,
-resultado, erro e o `input` classificado. O coletor de
+resultado, erro, o `input` e o `output` classificados. O `output` de um `Optional` é o valor; de um `Page` ou `Slice`, todos os
+itens com `totalElements`, `number`, `size` e `hasNext` (num `Slice`, sem `totalElements`); um `Stream` nunca é lido (`outputOmitted: STREAM`). Uma linha nunca passa
+de `audit.max-event-bytes` (64 KB): acima disso sai sem o `output` e, se preciso, sem o `input`
+(`outputOmitted`/`inputOmitted: SIZE_LIMIT`). As linhas `AUDIT` são escritas de forma assíncrona (fila de 8192, sem
+descarte), sem segurar a resposta da requisição. O coletor de
 logs da máquina (Fluent Bit) o envia ao Loki como qualquer outra linha de log, sem configuração no serviço; no
 Grafana: `` {container="<serviço>"} |= " AUDIT " | regexp `AUDIT\s+:\s+(?P<audit>\{.*\})` | line_format "{{.audit}}" | json ``
 (a linha traz o prefixo do Spring antes do JSON). Um serviço pode trocar o destino declarando o próprio
@@ -36,6 +40,7 @@ Grafana: `` {container="<serviço>"} |= " AUDIT " | regexp `AUDIT\s+:\s+(?P<audi
 | Propriedade | Padrão | Descrição |
 |---|---|---|
 | `audit.enabled` | (ausente = desligado) | Liga a trilha. |
+| `audit.max-event-bytes` | `65536` | Tamanho máximo da linha `AUDIT`; acima disso o `output` (e depois o `input`) é omitido. |
 | `audit.include-read-only` | `false` | Audita também casos de uso em transação `readOnly`. Por padrão só escritas e leituras marcadas com `@AuditSensitiveRead`. |
 | `audit.cleartext.*`, `audit.pseudonymization-salt` | ver `AuditProperties` | Mascaramento (ADR-021). |
 

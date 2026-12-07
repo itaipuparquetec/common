@@ -81,7 +81,7 @@ class ClassificationOmitsUnannotatedTest {
                                        final boolean confidentialInClear) {
         return new AuditProperties(true, "test-salt",
                 new AuditProperties.Cleartext(publicInClear, internalInClear, confidentialInClear),
-                false);
+                false, 65536);
     }
 
     private record Subject(@Public String name, @Internal String department, @Confidential String document,
