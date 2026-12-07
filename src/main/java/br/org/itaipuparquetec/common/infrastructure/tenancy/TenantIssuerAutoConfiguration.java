@@ -16,6 +16,9 @@ import java.util.concurrent.Executors;
  * One issuer per tenant (ADR-036), enabled by {@code hubti.auth.issuer-base-uri}: the resource server resolver that
  * only accepts tokens of active tenants, kept in memory (loaded at startup, updated by events, never asked per
  * request) and, with {@code hubti.auth.service-client-id}, the per-tenant token of the microservice.
+ *
+ * <p>The HTTP clients come from the {@link RestClient.Builder} of Spring Boot when there is one, so the calls carry
+ * the trace context ({@code traceparent}) of the request that made them.</p>
  */
 @AutoConfiguration
 @ConditionalOnProperty(prefix = "hubti.auth", name = "issuer-base-uri")
@@ -48,8 +51,10 @@ public class TenantIssuerAutoConfiguration {
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "hubti.auth", name = {"service-client-id", "tenants-url"})
     public ActiveTenantsSource activeTenantsSource(final TenantIssuerProperties properties,
-                                                   final TenantServiceTokenProvider tenantServiceTokenProvider) {
-        return new TenantServiceActiveTenantsSource(RestClient.builder().baseUrl(properties.tenantsUrl()).build(),
+                                                   final TenantServiceTokenProvider tenantServiceTokenProvider,
+                                                   final ObjectProvider<RestClient.Builder> restClientBuilder) {
+        return new TenantServiceActiveTenantsSource(
+                restClientBuilder.getIfAvailable(RestClient::builder).baseUrl(properties.tenantsUrl()).build(),
                 tenantServiceTokenProvider);
     }
 
@@ -85,8 +90,9 @@ public class TenantIssuerAutoConfiguration {
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "hubti.auth", name = "service-client-id")
     public TenantServiceTokenProvider tenantServiceTokenProvider(final TenantIssuers tenantIssuers,
-                                                                 final TenantIssuerProperties properties) {
-        return new TenantServiceTokenProvider(tenantIssuers, RestClient.create(),
+                                                                 final TenantIssuerProperties properties,
+                                                                 final ObjectProvider<RestClient.Builder> restClientBuilder) {
+        return new TenantServiceTokenProvider(tenantIssuers, restClientBuilder.getIfAvailable(RestClient::builder).build(),
                 properties.serviceClientId(), properties.serviceClientSecret(),
                 Duration.ofSeconds(properties.tokenSafetyMarginSeconds()), Clock.systemUTC());
     }

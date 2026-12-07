@@ -3,8 +3,12 @@ package br.org.itaipuparquetec.common.infrastructure.tenancy;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 class TenantIssuerAutoConfigurationTest {
 
@@ -39,6 +43,19 @@ class TenantIssuerAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasSingleBean(TenantServiceTokenProvider.class);
                     assertThat(context).hasSingleBean(TenantServiceActiveTenantsSource.class);
+                });
+    }
+
+    @Test
+    void buildsTheClientsOfTheTenantServiceFromTheBuilderOfSpringBootSoTheCallsCarryTheTraceContext() {
+        final RestClient.Builder restClientBuilder = spy(RestClient.builder());
+
+        contextRunner.withBean(RestClient.Builder.class, () -> restClientBuilder)
+                .withPropertyValues("hubti.auth.issuer-base-uri=https://groups.example.org", "hubti.auth.tenants-url=http://tenants",
+                        "hubti.auth.service-client-id=hubti-service", "hubti.auth.service-client-secret=secret")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(TenantServiceActiveTenantsSource.class);
+                    verify(restClientBuilder, times(2)).build();
                 });
     }
 
