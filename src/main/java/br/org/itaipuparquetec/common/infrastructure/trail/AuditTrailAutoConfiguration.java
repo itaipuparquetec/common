@@ -20,7 +20,6 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.env.Environment;
@@ -72,11 +71,8 @@ public class AuditTrailAutoConfiguration {
     }
 
     @Bean
-    public SourceIdentity auditSourceIdentity(final Environment environment, final AuditProperties properties,
-                                              final ObjectProvider<BuildProperties> buildProperties) {
-        final var build = buildProperties.getIfAvailable();
-        final var version = build == null ? properties.sourceVersion() : build.getVersion();
-        return new SourceIdentity(environment.getRequiredProperty("spring.application.name"), version);
+    public SourceIdentity auditSourceIdentity(final Environment environment) {
+        return new SourceIdentity(environment.getRequiredProperty("spring.application.name"));
     }
 
     @Bean

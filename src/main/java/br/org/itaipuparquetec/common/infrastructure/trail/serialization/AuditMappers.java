@@ -25,6 +25,7 @@ public final class AuditMappers {
         final var mapper = JsonMapper.builder().findAndAddModules().build();
         mapper.registerModule(new ClassificationMaskingModule(properties, pseudonymizer));
         mapper.disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         return mapper;
     }
 }

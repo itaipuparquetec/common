@@ -12,7 +12,7 @@ class AuditActorResolverTest {
    void shouldResolveAUserFromATokenIssuedToAPerson() {
       AuditActorResolver resolver = new AuditActorResolver(FakeTokenClaimsReader.ofUser("user-1"));
       AuditActor actor = resolver.current();
-      Assertions.assertThat(actor).isEqualTo(new AuditActor("user-1", "sid-1", "jti-1", "acme", AuditActorType.USER));
+      Assertions.assertThat(actor).isEqualTo(new AuditActor("user-1", "sid-1", "jti-1", AuditActorType.USER));
    }
 
    @Test
@@ -27,13 +27,13 @@ class AuditActorResolverTest {
    void shouldResolveAServiceFromAClientCredentialsToken() {
       AuditActorResolver resolver = new AuditActorResolver(FakeTokenClaimsReader.ofService("hubti-service"));
       AuditActor actor = resolver.current();
-      Assertions.assertThat(actor).isEqualTo(new AuditActor("hubti-service", (String)null, "jti-2", "hubti", AuditActorType.SERVICE));
+      Assertions.assertThat(actor).isEqualTo(new AuditActor("hubti-service", (String)null, "jti-2", AuditActorType.SERVICE));
    }
 
    @Test
    void shouldResolveTheSystemWhenThereIsNoToken() {
       AuditActorResolver resolver = new AuditActorResolver(FakeTokenClaimsReader.withoutToken());
       AuditActor actor = resolver.current();
-      Assertions.assertThat(actor).isEqualTo(new AuditActor((String)null, (String)null, (String)null, (String)null, AuditActorType.SYSTEM));
+      Assertions.assertThat(actor).isEqualTo(new AuditActor((String)null, (String)null, (String)null, AuditActorType.SYSTEM));
    }
 }

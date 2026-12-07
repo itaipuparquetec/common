@@ -47,19 +47,17 @@ class AuditTrailAspectTest {
       Assertions.assertThat(output).isEqualTo("done:order-7");
       Assertions.assertThat(event.result()).isEqualTo(AuditResult.SUCCESS);
       Assertions.assertThat(event.useCase()).isEqualTo("RegisterOrderUseCase");
-      Assertions.assertThat(event.useCaseVersion()).isEqualTo("1");
-      Assertions.assertThat(event.actor()).isEqualTo("user-1");
+      Assertions.assertThat(event.actorId()).isEqualTo("user-1");
       Assertions.assertThat(event.actorType()).isEqualTo(AuditActorType.USER);
       Assertions.assertThat(event.sid()).isEqualTo("sid-1");
       Assertions.assertThat(event.jti()).isEqualTo("jti-1");
-      Assertions.assertThat(event.actorTenant()).isEqualTo("acme");
       Assertions.assertThat(event.tenant()).isEqualTo("acme_tenant");
       Assertions.assertThat(event.sourceService()).isEqualTo("mirror");
-      Assertions.assertThat(event.sourceVersion()).isEqualTo("0.8.0");
       Assertions.assertThat(event.input()).isEqualTo("order-7");
       Assertions.assertThat(event.error()).isNull();
       Assertions.assertThat(event.eventId().version()).isEqualTo(7);
       Assertions.assertThat(event.occurredAt()).isNotNull();
+      Assertions.assertThat(event.occurredAtFormatted()).matches("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}:\\d{2}");
       Assertions.assertThat(event.durationMillis()).isNotNegative();
    }
 
@@ -71,7 +69,7 @@ class AuditTrailAspectTest {
       Assertions.assertThat(event.traceId()).matches("[0-9a-f]{32}");
       Assertions.assertThat(event.spanId()).matches("[0-9a-f]{16}");
       Assertions.assertThat(event.parentSpanId()).isNull();
-      Assertions.assertThat(event.actor()).isNull();
+      Assertions.assertThat(event.actorId()).isNull();
       Assertions.assertThat(event.actorType()).isEqualTo(AuditActorType.SYSTEM);
    }
 
@@ -122,13 +120,6 @@ class AuditTrailAspectTest {
       Assertions.assertThat(innerEvent.traceId()).isEqualTo(outerEvent.traceId());
       Assertions.assertThat(innerEvent.parentSpanId()).isEqualTo(outerEvent.spanId());
       Assertions.assertThat(outerEvent.parentSpanId()).isNull();
-   }
-
-   @Test
-   void shouldRecordTheVersionDeclaredByTheAuditVersionAnnotation() {
-      VersionedUseCaseImpl useCase = (VersionedUseCaseImpl)this.proxyOf(new VersionedUseCaseImpl(), FakeTokenClaimsReader.withoutToken());
-      useCase.execute("order-7");
-      Assertions.assertThat(this.sink.onlyEvent().useCaseVersion()).isEqualTo("3");
    }
 
    @Test
@@ -235,7 +226,7 @@ class AuditTrailAspectTest {
 
    private <T> T proxyOf(T target, FakeTokenClaimsReader claims, boolean includeReadOnly) {
       Clock clock = Clock.fixed(Instant.parse("2026-10-07T13:45:12.345Z"), ZoneOffset.UTC);
-      AuditEventAssembler assembler = new AuditEventAssembler(new UuidV7Generator(clock, new Random(7L)), new SourceIdentity("mirror", "0.8.0"), new AuditTenantResolver(() -> "acme_tenant"));
+      AuditEventAssembler assembler = new AuditEventAssembler(new UuidV7Generator(clock, new Random(7L)), new SourceIdentity("mirror"), new AuditTenantResolver(() -> "acme_tenant"));
       AuditTrailAspect aspect = new AuditTrailAspect(this.sink, new AuditActorResolver(claims), new StandaloneUseCaseTracing(new Random(11L)), assembler, new AuditPolicy(includeReadOnly));
       AspectJProxyFactory factory = new AspectJProxyFactory(target);
       factory.setProxyTargetClass(true);
@@ -283,12 +274,6 @@ class AuditTrailAspectTest {
       }
    }
 
-   @AuditVersion("3")
-   public static class VersionedUseCaseImpl implements UseCase<String, String> {
-      public String execute(String input) {
-         return input;
-      }
-   }
 
    @AuditSensitiveRead
    public static class ReadComplaintUseCaseImpl implements UseCase<String, String> {

@@ -9,16 +9,15 @@ import java.time.Instant;
 /**
  * What is known about a use case execution from its start: who ran it, in which span, with which input.
  */
-record UseCaseExecution(AuditActor actor, TraceSpan span, String useCase, String useCaseVersion, Object input,
-                        Instant startedAt, long startNanos) {
+record UseCaseExecution(AuditActor actor, TraceSpan span, String useCase, Object input, Instant startedAt,
+                        long startNanos) {
 
-    private static final String DEFAULT_VERSION = "1";
     private static final String IMPL_SUFFIX = "Impl";
 
     static UseCaseExecution begin(final AuditActor actor, final TraceSpan span, final Class<?> useCaseType,
                                   final Object input) {
-        return new UseCaseExecution(actor, span, useCaseNameOf(useCaseType), versionOf(useCaseType), input,
-                Instant.now(), System.nanoTime());
+        return new UseCaseExecution(actor, span, useCaseNameOf(useCaseType), input, Instant.now(),
+                System.nanoTime());
     }
 
     static String useCaseNameOf(final Class<?> useCaseType) {
@@ -28,10 +27,5 @@ record UseCaseExecution(AuditActor actor, TraceSpan span, String useCase, String
 
     long elapsedMillis() {
         return Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
-    }
-
-    private static String versionOf(final Class<?> useCaseType) {
-        final var version = useCaseType.getAnnotation(AuditVersion.class);
-        return version == null ? DEFAULT_VERSION : version.value();
     }
 }

@@ -22,9 +22,13 @@ Este projeto é uma biblioteca common para várias aplicações Java WEB.
 Starter `br.org.itaipuparquetec.common.infrastructure.trail`, ativado por `audit.enabled=true`. Cada execução de
 `UseCase`/`UnitUseCase`/`NullaryUseCase` gera um evento e abre um *span* filho do rastreio W3C em vigor.
 
-O evento é um JSON mascarado por classificação (ADR-021) no logger `AUDIT`, na saída padrão do serviço. O coletor de
+O evento é um JSON mascarado por classificação (ADR-021) no logger `AUDIT`, na saída padrão do serviço, com
+`occurredAt` (instante UTC, ISO-8601) e `occurredAtFormatted` (horário de Brasília, `dd/MM/yyyy HH:mm:ss`), `actorId`
+(o `sub` do token: id da conta ou do cliente), `sid`, `jti`, tenant, serviço, `traceId`/`spanId`, caso de uso,
+resultado, erro e o `input` classificado. O coletor de
 logs da máquina (Fluent Bit) o envia ao Loki como qualquer outra linha de log, sem configuração no serviço; no
-Grafana: `{container="<serviço>"} |= "useCase"`. Um serviço pode trocar o destino declarando o próprio
+Grafana: `` {container="<serviço>"} |= " AUDIT " | regexp `AUDIT\s+:\s+(?P<audit>\{.*\})` | line_format "{{.audit}}" | json ``
+(a linha traz o prefixo do Spring antes do JSON). Um serviço pode trocar o destino declarando o próprio
 `AuditEventSink`.
 
 ### Propriedades
@@ -33,7 +37,6 @@ Grafana: `{container="<serviço>"} |= "useCase"`. Um serviço pode trocar o dest
 |---|---|---|
 | `audit.enabled` | (ausente = desligado) | Liga a trilha. |
 | `audit.include-read-only` | `false` | Audita também casos de uso em transação `readOnly`. Por padrão só escritas e leituras marcadas com `@AuditSensitiveRead`. |
-| `audit.source-version` | - | Versão do produtor quando não há `BuildProperties`. |
 | `audit.cleartext.*`, `audit.pseudonymization-salt` | ver `AuditProperties` | Mascaramento (ADR-021). |
 
 Também são necessários `spring.application.name` (origem do evento) e, para que os identificadores de rastreio

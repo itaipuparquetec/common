@@ -52,7 +52,7 @@ class Slf4jAuditEventSinkTest {
       Slf4jAuditEventSink sink = new Slf4jAuditEventSink(AuditMappers.masking(AuditPropertiesFixture.withCleartext(true, true, false), new Pseudonymizer("salt")));
       sink.publish(AuditEventFixture.successWithInput("Register", new RegisterInput("order-7", "secret")));
       String message = ((ILoggingEvent)this.appender.list.get(0)).getFormattedMessage();
-      Assertions.assertThat(message).contains(new CharSequence[]{"\"useCase\":\"Register\"", "\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\"", "\"result\":\"SUCCESS\"", "\"actor\":\"anon:", "\"orderId\":\"order-7\""}).doesNotContain(new CharSequence[]{"user-1", "secret"});
+      Assertions.assertThat(message).contains(new CharSequence[]{"\"useCase\":\"Register\"", "\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\"", "\"result\":\"SUCCESS\"", "\"actorId\":\"user-1\"", "\"occurredAt\":\"2026-10-07T13:45:12.345678Z\"", "\"occurredAtFormatted\":\"07/10/2026 10:45:12\"", "\"orderId\":\"order-7\""}).doesNotContain(new CharSequence[]{"secret"});
    }
 
    @Test

@@ -7,11 +7,18 @@ import br.org.itaipuparquetec.common.infrastructure.trail.event.AuditResult;
 import br.org.itaipuparquetec.common.infrastructure.trail.identity.AuditTenantResolver;
 import br.org.itaipuparquetec.common.infrastructure.trail.identity.SourceIdentity;
 
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
 /**
  * Builds the {@link AuditEvent} of a finished use case execution: a fresh UUIDv7 event id, the tenant in effect,
- * the producing service and the outcome.
+ * the producing service and the outcome. Besides the instant (UTC), the event carries the date and time of Brasília
+ * as people read it, {@code dd/MM/yyyy HH:mm:ss}.
  */
 public class AuditEventAssembler {
+
+    private static final DateTimeFormatter OCCURRED_AT_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(ZoneId.of("America/Sao_Paulo"));
 
     private final UuidV7Generator eventIds;
     private final SourceIdentity source;
@@ -36,10 +43,10 @@ public class AuditEventAssembler {
     private AuditEvent assemble(final UseCaseExecution execution, final AuditResult result, final AuditError error) {
         final var actor = execution.actor();
         final var span = execution.span();
-        return new AuditEvent(eventIds.next(), execution.startedAt(), execution.elapsedMillis(),
-                tenants.current(), actor.tenant(), source.service(), source.version(),
-                span.traceId(), span.spanId(), span.parentSpanId(),
-                execution.useCase(), execution.useCaseVersion(),
+        return new AuditEvent(eventIds.next(), execution.startedAt(),
+                OCCURRED_AT_FORMAT.format(execution.startedAt()), execution.elapsedMillis(),
+                tenants.current(), source.service(),
+                span.traceId(), span.spanId(), span.parentSpanId(), execution.useCase(),
                 actor.subject(), actor.type(), actor.sid(), actor.jti(),
                 result, error, execution.input());
     }

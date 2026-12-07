@@ -25,7 +25,7 @@ public class ReceiveKafkaMessage {
     @KafkaListener(topics = BLACK_LIST_TOPIC, groupId = GROUP_OF_THE_INSTANCE, properties = FROM_THE_BEGINNING,
             autoStartup = "${kafka.blacklist-listener.enabled:false}")
     public void listenBlackListTopic(final AuthenticationMessage authenticationMessage) {
-        log.debug("Received a revoked token from {}", BLACK_LIST_TOPIC);
+        log.info("Received a revoked token from {}", BLACK_LIST_TOPIC);
         tokenBlacklist.revoke(authenticationMessage.token());
     }
 }

@@ -10,12 +10,10 @@ import br.org.itaipuparquetec.common.infrastructure.trail.tracing.MicrometerUseC
 import br.org.itaipuparquetec.common.infrastructure.trail.tracing.StandaloneUseCaseTracing;
 import br.org.itaipuparquetec.common.infrastructure.trail.tracing.UseCaseTracing;
 import io.micrometer.tracing.Tracer;
-import java.util.Properties;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinitionCustomizer;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.info.BuildProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class AuditTrailAutoConfigurationWiringTest {
@@ -63,20 +61,8 @@ class AuditTrailAutoConfigurationWiringTest {
    }
 
    @Test
-   void shouldTakeTheSourceFromTheApplicationNameAndTheConfiguredVersion() {
-      ((ApplicationContextRunner)this.runner.withPropertyValues(new String[]{"audit.source-version=0.8.0"})).run(context -> Assertions.assertThat((SourceIdentity)context.getBean(SourceIdentity.class)).isEqualTo(new SourceIdentity("mirror", "0.8.0")));
-   }
-
-   @Test
-   void shouldPreferTheBuildInformationForTheSourceVersion() {
-      Properties build = new Properties();
-      build.setProperty("version", "1.2.3");
-      ((ApplicationContextRunner)((ApplicationContextRunner)this.runner.withPropertyValues(new String[]{"audit.source-version=0.8.0"})).withBean(BuildProperties.class, () -> new BuildProperties(build), new BeanDefinitionCustomizer[0])).run(context -> Assertions.assertThat((SourceIdentity)context.getBean(SourceIdentity.class)).isEqualTo(new SourceIdentity("mirror", "1.2.3")));
-   }
-
-   @Test
-   void shouldLeaveTheSourceVersionUnknownWhenNothingProvidesIt() {
-      this.runner.run(context -> Assertions.assertThat(((SourceIdentity)context.getBean(SourceIdentity.class)).version()).isNull());
+   void shouldTakeTheSourceFromTheApplicationName() {
+      this.runner.run(context -> Assertions.assertThat((SourceIdentity)context.getBean(SourceIdentity.class)).isEqualTo(new SourceIdentity("mirror")));
    }
 
    @Test

@@ -11,7 +11,6 @@ import br.org.itaipuparquetec.common.infrastructure.trail.context.TokenClaimsRea
 public class AuditActorResolver {
 
     private static final String SUBJECT_CLAIM = "sub";
-    private static final String TENANT_CLAIM = "tenant_name";
     private static final String USERNAME_CLAIM = "preferred_username";
 
     private final TokenClaimsReader claims;
@@ -26,7 +25,6 @@ public class AuditActorResolver {
                 subject,
                 claims.claim(AuditContext.SID).orElse(null),
                 claims.claim(AuditContext.JTI).orElse(null),
-                claims.claim(TENANT_CLAIM).orElse(null),
                 typeOf(subject));
     }
 
