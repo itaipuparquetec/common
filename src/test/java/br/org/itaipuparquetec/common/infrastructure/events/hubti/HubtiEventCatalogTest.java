@@ -116,12 +116,15 @@ class HubtiEventCatalogTest {
 
     @Test
     void mustRefuseTheEventWhoseStepBreaksTheRulesOfTheActivities() {
-        assertThatThrownBy(() -> hubtiEventCatalog.newTaskCompleted().by(ACCOUNT_ID, " ").task("task-1", "Coletas", null)
-                .in(SPACE_ID, SPACE_NAME).at(AT).build())
+        final var taskCompleted = hubtiEventCatalog.newTaskCompleted().by(ACCOUNT_ID, " ").task("task-1", "Coletas", null)
+                .in(SPACE_ID, SPACE_NAME).at(AT);
+        final var liked = hubtiEventCatalog.newLiked().by(ACCOUNT_ID, ACCOUNT_NAME).item("Spaces", "task", "task-1")
+                .shownAs("a tarefa", "Coletas", null).at(AT);
+
+        assertThatThrownBy(taskCompleted::build)
                 .isInstanceOf(InvalidHubtiEventException.class)
                 .hasMessageStartingWith("Invalid labelToView ' '");
-        assertThatThrownBy(() -> hubtiEventCatalog.newLiked().by(ACCOUNT_ID, ACCOUNT_NAME).item("Spaces", "task", "task-1")
-                .shownAs("a tarefa", "Coletas", null).at(AT).build())
+        assertThatThrownBy(liked::build)
                 .isInstanceOf(InvalidHubtiEventException.class)
                 .hasMessageStartingWith("Invalid module 'Spaces'");
     }

@@ -22,6 +22,8 @@ public final class HubtiEventCatalog {
     private static final String TASKS_BADGE = "tasks";
     private static final String TASKS_COLOR = "#3B8C2A";
     private static final String ONE_ITEM = "%s %s %s";
+    private static final String CREATED = "created";
+    private static final String DELETED = "deleted";
 
     private final String source;
     private final String tenant;
@@ -54,40 +56,40 @@ public final class HubtiEventCatalog {
     }
 
     public SpaceUpdatedEventBuilder newSpaceUpdated() {
-        final var definition = new SpaceEventDefinition("space", "updated", SPACE_BADGE, SPACE_COLOR, "%s %s", "deu uma renovada no espaço ✨");
+        final var definition = new SpaceEventDefinition(AttributeType.SPACE, "updated", SPACE_BADGE, SPACE_COLOR, "%s %s", "deu uma renovada no espaço ✨");
         return new SpaceUpdatedEventBuilder(rawBuilder(), definition);
     }
 
     public SpaceTopicEventBuilder newTopicCreated() {
-        return new SpaceTopicEventBuilder(rawBuilder(), forum("topic", "created", "%s %s %s 💬", "abriu o tópico"));
+        return new SpaceTopicEventBuilder(rawBuilder(), forum(AttributeType.TOPIC, CREATED, "%s %s %s 💬", "abriu o tópico"));
     }
 
     public SpaceTopicEventBuilder newTopicDeleted() {
-        return new SpaceTopicEventBuilder(rawBuilder(), forum("topic", "deleted", ONE_ITEM, "excluiu o tópico"));
+        return new SpaceTopicEventBuilder(rawBuilder(), forum(AttributeType.TOPIC, DELETED, ONE_ITEM, "excluiu o tópico"));
     }
 
     public SpaceTopicEventBuilder newMessageSent() {
-        return new SpaceTopicEventBuilder(rawBuilder(), forum("message", "sent", ONE_ITEM, "comentou no tópico"));
+        return new SpaceTopicEventBuilder(rawBuilder(), forum(AttributeType.MESSAGE, "sent", ONE_ITEM, "comentou no tópico"));
     }
 
     public SpaceFolderEventBuilder newFolderCreated() {
-        return new SpaceFolderEventBuilder(rawBuilder(), files("folder", "created", ONE_ITEM, "criou a pasta"));
+        return new SpaceFolderEventBuilder(rawBuilder(), files(AttributeType.FOLDER, CREATED, ONE_ITEM, "criou a pasta"));
     }
 
     public SpaceFolderEventBuilder newFolderDeleted() {
-        return new SpaceFolderEventBuilder(rawBuilder(), files("folder", "deleted", ONE_ITEM, "excluiu a pasta"));
+        return new SpaceFolderEventBuilder(rawBuilder(), files(AttributeType.FOLDER, DELETED, ONE_ITEM, "excluiu a pasta"));
     }
 
     public SpaceFileEventBuilder newFileUploaded() {
-        return new SpaceFileEventBuilder(rawBuilder(), files("file", "uploaded", "%s %s %s 📎", "compartilhou o arquivo"));
+        return new SpaceFileEventBuilder(rawBuilder(), files(AttributeType.FILE, "uploaded", "%s %s %s 📎", "compartilhou o arquivo"));
     }
 
     public SpaceFileEventBuilder newFileDeleted() {
-        return new SpaceFileEventBuilder(rawBuilder(), files("file", "deleted", ONE_ITEM, "excluiu o arquivo"));
+        return new SpaceFileEventBuilder(rawBuilder(), files(AttributeType.FILE, DELETED, ONE_ITEM, "excluiu o arquivo"));
     }
 
     public SpaceTaskEventBuilder newTaskCreated() {
-        return new SpaceTaskEventBuilder(rawBuilder(), task("created", ONE_ITEM, "criou a tarefa"));
+        return new SpaceTaskEventBuilder(rawBuilder(), task(CREATED, ONE_ITEM, "criou a tarefa"));
     }
 
     public SpaceTaskEventBuilder newTaskUpdated() {
@@ -95,7 +97,7 @@ public final class HubtiEventCatalog {
     }
 
     public SpaceTaskEventBuilder newTaskDeleted() {
-        return new SpaceTaskEventBuilder(rawBuilder(), task("deleted", ONE_ITEM, "excluiu a tarefa"));
+        return new SpaceTaskEventBuilder(rawBuilder(), task(DELETED, ONE_ITEM, "excluiu a tarefa"));
     }
 
     public SpaceTaskEventBuilder newTaskCompleted() {
@@ -119,7 +121,7 @@ public final class HubtiEventCatalog {
     }
 
     private static SpaceEventDefinition location(final String action, final String formatter, final String sentence) {
-        return new SpaceEventDefinition("location", action, TOPOS_BADGE, TOPOS_COLOR, formatter, sentence);
+        return new SpaceEventDefinition(AttributeType.LOCATION, action, TOPOS_BADGE, TOPOS_COLOR, formatter, sentence);
     }
 
     private static SpaceEventDefinition forum(final String object, final String action, final String formatter, final String sentence) {
@@ -131,6 +133,6 @@ public final class HubtiEventCatalog {
     }
 
     private static SpaceEventDefinition task(final String action, final String formatter, final String sentence) {
-        return new SpaceEventDefinition("task", action, TASKS_BADGE, TASKS_COLOR, formatter, sentence);
+        return new SpaceEventDefinition(AttributeType.TASK, action, TASKS_BADGE, TASKS_COLOR, formatter, sentence);
     }
 }

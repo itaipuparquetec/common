@@ -27,8 +27,7 @@ class HubtiEventTest {
 
         final var messages = hubtiEvent.messages().toList();
 
-        assertThat(messages).hasSize(6);
-        assertThat(messages).allSatisfy(message -> {
+        assertThat(messages).hasSize(6).allSatisfy(message -> {
             assertThat(message.eventId()).isEqualTo(hubtiEvent.eventId());
             assertThat(message.tenant()).isEqualTo("nucleo_socio_ambiental_tenant");
         });

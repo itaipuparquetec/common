@@ -77,8 +77,7 @@ class OutboxJdbcTest {
 
         final var rows = jdbcTemplate.queryForList("select topic, message_key, payload::text as payload, created_at from outbox order by id");
 
-        assertThat(rows).hasSize(6);
-        assertThat(rows).allSatisfy(row -> {
+        assertThat(rows).hasSize(6).allSatisfy(row -> {
             assertThat(row).containsEntry("topic", HubtiTopics.EVENT_RECORDED).containsEntry("message_key", eventId.toString());
             assertThat(row.get("created_at").toString()).isNotBlank();
         });
