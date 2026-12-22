@@ -13,6 +13,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.Network;
 import org.testcontainers.images.builder.ImageFromDockerfile;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -45,7 +46,11 @@ class OutboxJdbcTest {
             .withEnv("POSTGRES_USER", "hubti")
             .withEnv("POSTGRES_PASSWORD", "hubti")
             .withExposedPorts(5433)
-            .withStartupTimeout(Duration.ofMinutes(2));
+            .withNetworkAliases("localhost")
+            .withNetwork(Network.SHARED)
+            .withNetworkMode("bridge")
+            .withStartupTimeout(Duration.ofMinutes(2))
+            .withStartupAttempts(3);
 
     static {
         POSTGRES.start();
