@@ -1,3 +1,4 @@
 br.org.itaipuparquetec.common.infrastructure.trail.AuditTrailAutoConfiguration
 br.org.itaipuparquetec.common.infrastructure.multitenancy.MultitenancyConfiguration
 br.org.itaipuparquetec.common.infrastructure.tenancy.TenantIssuerAutoConfiguration
+br.org.itaipuparquetec.common.infrastructure.events.hubti.HubtiEventsAutoConfiguration

@@ -17,6 +17,42 @@ Este projeto é uma biblioteca common para várias aplicações Java WEB.
           seu sistema operacional, ou pela própria IDE (no caso do Jetbrains IDEA a opção é Environment Variables).
 - Após o deploy, suba a versão no projeto cliente que utilizará a nova funcionalidade.
 
+## Eventos do Hubti (starter) 📣
+
+Starter `br.org.itaipuparquetec.common.infrastructure.events.hubti`, ativado por `hubti.events.enabled=true`, para os
+módulos que registram eventos no Activities (RA 17): o `HubtiEventPublisher` monta o evento com o `HubtiEvent.Builder`
+(valida o tipo `<módulo>.<objeto>.<ação>`, o modelo da frase com um `%s` por atributo com posição, a cor `#RRGGBB`, o
+selo e os tamanhos, e gera o id UUIDv7) e grava no `outbox` do módulo, **na transação da ação**, a sequência do tópico
+`hubti.event-recorded` (`EVENT`, um `ATTRIBUTE` por atributo e `ACK`, todos com a chave `eventId`). O
+`publishTheDeletionOf` grava o `hubti.event-deleted`, e o `publishTheVisibilityOf` grava o `hubti.event-visibility-changed` (ocultar ou exibir de novo os eventos de um tipo que afetaram um id, um pedido por tipo). O `OutboxRelayJob` publica o `outbox` de cada tenant no Kafka, na
+ordem de gravação, uma instância por vez (trava consultiva do Postgres), e apaga cada mensagem depois da confirmação
+(entrega ao menos uma vez). O `source` é o `spring.application.name`.
+
+```java
+final var event = hubtiEventPublisher.newEventIn(tenant)
+        .author(accountId)
+        .type("spaces", "file", "uploaded")
+        .badge("files").color("#EF8A17")
+        .formatter("%s %s %s")
+        .attribute(1, AttributeType.ACCOUNT, accountId, accountName, null)
+        .attribute(2, AttributeType.SIMPLE_SENTENCE, null, "compartilhou o arquivo", null)
+        .attribute(3, AttributeType.FILE, fileId, fileName, fileUrl)
+        .context(AttributeType.SPACE, spaceId, spaceName)
+        .occurredAt(now)
+        .build();
+hubtiEventPublisher.publish(event);
+```
+
+O módulo cria a tabela `outbox` no próprio schema copiando `hubti-events/outbox.sql` para uma migration sua (a
+biblioteca não aplica DDL).
+
+| Propriedade | Padrão | Descrição |
+|---|---|---|
+| `hubti.events.enabled` | `false` | Liga o starter |
+| `hubti.events.relay-batch-size` | `100` | Mensagens por tenant em cada rodada |
+| `hubti.events.relay-send-timeout` | `10s` | Espera pela confirmação do Kafka de cada mensagem |
+| `hubti.events.outbox.relay-delay-ms` | `1000` | Intervalo entre as rodadas do relay |
+
 ## Trilha de auditoria (starter) 🔎
 
 Starter `br.org.itaipuparquetec.common.infrastructure.trail`, ativado por `audit.enabled=true`. Cada execução de
