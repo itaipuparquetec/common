@@ -27,7 +27,8 @@ import java.time.Clock;
 /**
  * The events SDK of the Hubti for the producers (RF 17.1, RF 17.4): {@link HubtiEventPublisher} writes in the
  * {@code outbox} of the module and {@link OutboxRelayJob} publishes it in Kafka, in each tenant. Activated by
- * {@code hubti.events.enabled=true}; the producer creates the table {@code outbox} with {@code hubti-events/outbox.sql}.
+ * {@code hubti.events.enabled=true}; the producer creates the table {@code outbox} with {@code hubti-events/outbox.sql},
+ * or the module does not start ({@link OutboxTableVerifier}).
  */
 @AutoConfiguration(after = KafkaAutoConfiguration.class)
 @ConditionalOnProperty(prefix = "hubti.events", name = "enabled", havingValue = "true")
@@ -41,6 +42,11 @@ public class HubtiEventsAutoConfiguration {
         final var objectMapper = new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         final var outboxWriter = new OutboxWriterJdbc(Clock.systemUTC(), jdbcTemplate, objectMapper, uuidV7Generator);
         return new HubtiEventPublisher(Clock.systemUTC(), environment.getRequiredProperty("spring.application.name"), outboxWriter, uuidV7Generator);
+    }
+
+    @Bean
+    public OutboxTableVerifier outboxTableVerifier(final JdbcTemplate jdbcTemplate) {
+        return new OutboxTableVerifier(jdbcTemplate);
     }
 
     @Bean

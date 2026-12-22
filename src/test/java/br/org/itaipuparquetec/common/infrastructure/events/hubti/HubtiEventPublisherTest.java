@@ -29,15 +29,11 @@ class HubtiEventPublisherTest {
 
     @Test
     void mustWriteTheSequenceOfTheEventInTheOutboxWithTheIdOfTheEventAsKey() {
-        final var hubtiEvent = hubtiEventPublisher.newEventIn("hubti")
-                .author("account-1")
-                .type("spaces", "task", "reacted")
-                .formatter("%s %s %s %s")
-                .attribute(1, AttributeType.ACCOUNT, "account-1", "Luiza Exemplo", null)
-                .attribute(2, AttributeType.SIMPLE_SENTENCE, null, "curtiu", null)
-                .attribute(3, AttributeType.SIMPLE_SENTENCE, null, "a tarefa", null)
-                .attribute(4, AttributeType.TASK, "task-1", "Coletas de água", "/spaces/#/tasks/task-1")
-                .occurredAt(NOW)
+        final var hubtiEvent = hubtiEventPublisher.eventsIn("hubti").newLiked()
+                .by("account-1", "Luiza Exemplo")
+                .item("spaces", "task", "task-1")
+                .shownAs("a tarefa", "Coletas de água", "/spaces/#/tasks/task-1")
+                .at(NOW)
                 .build();
 
         final var eventId = hubtiEventPublisher.publish(hubtiEvent);

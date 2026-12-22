@@ -31,7 +31,7 @@ public final class HubtiEvent {
         this.attributes = List.copyOf(attributes);
     }
 
-    public static Builder builder(final UuidV7Generator uuidV7Generator, final String source, final String tenant) {
+    static Builder builder(final UuidV7Generator uuidV7Generator, final String source, final String tenant) {
         return new Builder(uuidV7Generator, source, tenant);
     }
 
@@ -48,10 +48,11 @@ public final class HubtiEvent {
     }
 
     /**
-     * Builds the event: {@code author}, {@code type}, {@code formatter}, {@code occurredAt} and 1 to 20 attributes are
-     * required; {@code badge}, {@code color} and {@code hidden} are optional.
+     * The raw builder behind the builders of the catalog ({@link HubtiEventCatalog}): {@code author}, {@code type},
+     * {@code formatter}, {@code occurredAt} and 1 to 20 attributes are required; {@code badge}, {@code color} and
+     * {@code hidden} are optional. Not public, so every event of the Hubti comes from an event of the catalog.
      */
-    public static final class Builder {
+    static final class Builder {
 
         private final String source;
         private final String tenant;

@@ -27,6 +27,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -71,7 +72,7 @@ class OutboxJdbcTest {
 
         final var rows = jdbcTemplate.queryForList("select topic, message_key, payload::text as payload, created_at from outbox order by id");
 
-        assertThat(rows).hasSize(4);
+        assertThat(rows).hasSize(6);
         assertThat(rows).allSatisfy(row -> {
             assertThat(row).containsEntry("topic", HubtiTopics.EVENT_RECORDED).containsEntry("message_key", eventId.toString());
             assertThat(row.get("created_at").toString()).isNotBlank();
@@ -80,7 +81,7 @@ class OutboxJdbcTest {
                 .contains("\"kind\": \"EVENT\"", "\"source\": \"reactions\"", "\"occurredAt\": \"2026-12-22T09:00:00Z\"")
                 .doesNotContain("index", "theEvent");
         assertThat(rows.get(1).get("payload").toString()).contains("\"kind\": \"ATTRIBUTE\"", "\"index\": 1");
-        assertThat(rows.getLast().get("payload").toString()).contains("\"kind\": \"ACK\"", "\"attributeCount\": 2");
+        assertThat(rows.getLast().get("payload").toString()).contains("\"kind\": \"ACK\"", "\"attributeCount\": 4");
     }
 
     @Test
@@ -93,23 +94,31 @@ class OutboxJdbcTest {
 
         final var published = outboxRelay.relayInTheCurrentTenant();
 
-        assertThat(published).isEqualTo(5);
+        assertThat(published).isEqualTo(7);
         assertThat(jdbcTemplate.queryForObject("select count(*) from outbox", Integer.class)).isZero();
         final var inOrder = inOrder(kafkaTemplate);
-        inOrder.verify(kafkaTemplate, times(4)).send(eq(HubtiTopics.EVENT_RECORDED),
+        inOrder.verify(kafkaTemplate, times(6)).send(eq(HubtiTopics.EVENT_RECORDED),
                 eq(eventId.toString()), any());
         inOrder.verify(kafkaTemplate).send(eq(HubtiTopics.EVENT_DELETED),
                 eq(eventId.toString()), any());
     }
 
+    @Test
+    void mustLetTheModuleStartOnlyWithTheTableOutbox() {
+        final var outboxTableVerifier = new OutboxTableVerifier(jdbcTemplate);
+
+        outboxTableVerifier.afterSingletonsInstantiated();
+        jdbcTemplate.execute("drop table outbox");
+
+        assertThatThrownBy(outboxTableVerifier::afterSingletonsInstantiated).isInstanceOf(MissingOutboxTableException.class);
+    }
+
     private HubtiEvent aReaction() {
-        return hubtiEventPublisher.newEventIn("hubti")
-                .author(UUID.randomUUID().toString())
-                .type("spaces", "task", "reacted")
-                .formatter("%s curtiu %s")
-                .attribute(1, AttributeType.ACCOUNT, "account-1", "Luiza Exemplo", null)
-                .attribute(2, AttributeType.TASK, "task-1", "Coletas de água", "/spaces/#/tasks/task-1")
-                .occurredAt(NOW)
+        return hubtiEventPublisher.eventsIn("hubti").newLiked()
+                .by(UUID.randomUUID().toString(), "Luiza Exemplo")
+                .item("spaces", "task", "task-1")
+                .shownAs("a tarefa", "Coletas de água", "/spaces/#/tasks/task-1")
+                .at(NOW)
                 .build();
     }
 

@@ -20,31 +20,34 @@ Este projeto é uma biblioteca common para várias aplicações Java WEB.
 ## Eventos do Hubti (starter) 📣
 
 Starter `br.org.itaipuparquetec.common.infrastructure.events.hubti`, ativado por `hubti.events.enabled=true`, para os
-módulos que registram eventos no Activities (RA 17): o `HubtiEventPublisher` monta o evento com o `HubtiEvent.Builder`
-(valida o tipo `<módulo>.<objeto>.<ação>`, o modelo da frase com um `%s` por atributo com posição, a cor `#RRGGBB`, o
-selo e os tamanhos, e gera o id UUIDv7) e grava no `outbox` do módulo, **na transação da ação**, a sequência do tópico
-`hubti.event-recorded` (`EVENT`, um `ATTRIBUTE` por atributo e `ACK`, todos com a chave `eventId`). O
-`publishTheDeletionOf` grava o `hubti.event-deleted`, e o `publishTheVisibilityOf` grava o `hubti.event-visibility-changed` (ocultar ou exibir de novo os eventos de um tipo que afetaram um id, um pedido por tipo). O `OutboxRelayJob` publica o `outbox` de cada tenant no Kafka, na
-ordem de gravação, uma instância por vez (trava consultiva do Postgres), e apaga cada mensagem depois da confirmação
-(entrega ao menos uma vez). O `source` é o `spring.application.name`.
+módulos que registram eventos no Activities (RA 17). O `HubtiEventPublisher.eventsIn(tenant)` abre o catálogo de
+eventos do Hubti (`HubtiEventCatalog`): um builder por evento (`newLiked`, `newMemberLinked`, `newFileUploaded`,
+`newTaskCompleted` etc.), com um método para cada parte da frase. O tipo, o selo, a cor, o modelo da frase e os textos
+fixos de cada evento ficam no catálogo (RSF 15.12.1, RSF 18.1.4), e o `build()` recusa o evento sem uma das partes
+(`InvalidHubtiEventException` com o nome do passo que faltou) ou fora das regras do RF 17.1. Evento novo de um módulo é
+um método novo no catálogo.
 
 ```java
-final var event = hubtiEventPublisher.newEventIn(tenant)
-        .author(accountId)
-        .type("spaces", "file", "uploaded")
-        .badge("files").color("#EF8A17")
-        .formatter("%s %s %s")
-        .attribute(1, AttributeType.ACCOUNT, accountId, accountName, null)
-        .attribute(2, AttributeType.SIMPLE_SENTENCE, null, "compartilhou o arquivo", null)
-        .attribute(3, AttributeType.FILE, fileId, fileName, fileUrl)
-        .context(AttributeType.SPACE, spaceId, spaceName)
-        .occurredAt(now)
+final var event = hubtiEventPublisher.eventsIn(tenant)
+        .newFileUploaded()
+        .by(accountId, accountName)
+        .file(fileId, fileName, fileUrl)
+        .in(spaceId, spaceName)
+        .at(now)
         .build();
 hubtiEventPublisher.publish(event);
 ```
 
+O `publish` grava no `outbox` do módulo, **na transação da ação**, a sequência do tópico `hubti.event-recorded`
+(`EVENT`, um `ATTRIBUTE` por atributo e `ACK`, todos com a chave `eventId`). O `publishTheDeletionOf` grava o
+`hubti.event-deleted`, e o `publishTheVisibilityOf` grava o `hubti.event-visibility-changed` (ocultar ou exibir de
+novo os eventos de um tipo que afetaram um id, um pedido por tipo). O `OutboxRelayJob` publica o `outbox` de cada
+tenant no Kafka, na ordem de gravação, uma instância por vez (trava consultiva do Postgres), e apaga cada mensagem
+depois da confirmação (entrega ao menos uma vez). O `source` é o `spring.application.name`.
+
 O módulo cria a tabela `outbox` no próprio schema copiando `hubti-events/outbox.sql` para uma migration sua (a
-biblioteca não aplica DDL).
+biblioteca não aplica DDL). Sem a tabela, o módulo não sobe: o `OutboxTableVerifier` confere a tabela depois das
+migrations e o "APPLICATION FAILED TO START" explica onde está o script e onde fica a migration.
 
 | Propriedade | Padrão | Descrição |
 |---|---|---|

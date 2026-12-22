@@ -14,20 +14,25 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class HubtiEventsAutoConfigurationTest {
 
-    private final ApplicationContextRunner applicationContextRunner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(HubtiEventsAutoConfiguration.class))
-            .withPropertyValues("spring.application.name=reactions")
-            .withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class))
-            .withBean(KafkaProperties.class, KafkaProperties::new)
-            .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class));
+    private final ApplicationContextRunner applicationContextRunner = runnerWithTheOutbox(true);
+
+    private static ApplicationContextRunner runnerWithTheOutbox(final boolean exists) {
+        return new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(HubtiEventsAutoConfiguration.class))
+                .withPropertyValues("spring.application.name=reactions")
+                .withBean(JdbcTemplate.class, () -> jdbcTemplateWithTheOutbox(exists))
+                .withBean(KafkaProperties.class, KafkaProperties::new)
+                .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class));
+    }
 
     @Test
     void mustRegisterThePublisherAndTheRelayWhenEnabled() {
         applicationContextRunner.withPropertyValues("hubti.events.enabled=true").run(context -> {
-            assertThat(context.getBean(HubtiEventPublisher.class).newEventIn("hubti")).isNotNull();
+            assertThat(context.getBean(HubtiEventPublisher.class).eventsIn("hubti")).isNotNull();
             final var kafkaTemplate = ReflectionTestUtils.getField(context.getBean(OutboxRelay.class), "kafkaTemplate");
             assertThat(ReflectionTestUtils.getField(kafkaTemplate, "observationEnabled")).isEqualTo(true);
             assertThat(context).doesNotHaveBean(OutboxRelayJob.class);
@@ -45,10 +50,24 @@ class HubtiEventsAutoConfigurationTest {
     }
 
     @Test
+    void mustStopTheStartOfTheModuleWithoutTheTableOutbox() {
+        runnerWithTheOutbox(false).withPropertyValues("hubti.events.enabled=true")
+                .run(context -> assertThat(context).hasFailed().getFailure()
+                        .isInstanceOf(MissingOutboxTableException.class)
+                        .hasMessageContaining("hubti-events/outbox.sql"));
+    }
+
+    @Test
     void mustRegisterNothingWhenDisabled() {
         applicationContextRunner.run(context -> {
             assertThat(context).doesNotHaveBean(HubtiEventPublisher.class);
             assertThat(context).doesNotHaveBean(OutboxRelay.class);
         });
+    }
+
+    private static JdbcTemplate jdbcTemplateWithTheOutbox(final boolean exists) {
+        final var jdbcTemplate = mock(JdbcTemplate.class);
+        when(jdbcTemplate.queryForObject(OutboxTableVerifier.EXISTS, Boolean.class)).thenReturn(exists);
+        return jdbcTemplate;
     }
 }

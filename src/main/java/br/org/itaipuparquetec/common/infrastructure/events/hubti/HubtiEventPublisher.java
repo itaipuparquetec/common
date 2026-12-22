@@ -26,8 +26,11 @@ public class HubtiEventPublisher {
         this.uuidV7Generator = uuidV7Generator;
     }
 
-    public HubtiEvent.Builder newEventIn(final String tenant) {
-        return HubtiEvent.builder(uuidV7Generator, source, tenant);
+    /**
+     * The catalog of the events of the Hubti in the tenant, e.g. {@code eventsIn(tenant).newTaskCompleted()}.
+     */
+    public HubtiEventCatalog eventsIn(final String tenant) {
+        return new HubtiEventCatalog(uuidV7Generator, source, tenant);
     }
 
     public UUID publish(final HubtiEvent hubtiEvent) {
