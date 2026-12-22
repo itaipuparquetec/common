@@ -6,7 +6,7 @@
 
     <groupId>br.org.itaipuparquetec</groupId>
     <artifactId>java-common</artifactId>
-    <version>5.0.5</version>
+    <version>5.1.0</version>
     <packaging>jar</packaging>
 
     <name>java-common</name>
@@ -271,17 +271,11 @@
                     <mutationThreshold>100</mutationThreshold>
 
                     <targetClasses>
-                        <param>br.org.itaipuparquetec.hubti.flows.application.*</param>
-                        <param>br.org.itaipuparquetec.hubti.flows.domain.*</param>
+                        <param>br.org.itaipuparquetec.common.*</param>
                     </targetClasses>
                     <targetTests>
-                        <param>br.org.itaipuparquetec.hubti.flows.application.*Test</param>
-                        <param>br.org.itaipuparquetec.hubti.flows.domain.*Test</param>
+                        <param>br.org.itaipuparquetec.common.*Test</param>
                     </targetTests>
-
-                    <excludedClasses>
-                        <param>br.org.itaipuparquetec.hubti.*Main</param>
-                    </excludedClasses>
 
                     <avoidCallsTo>
                         <avoidCallsTo>org.slf4j</avoidCallsTo>
